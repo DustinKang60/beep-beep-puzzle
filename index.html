@@ -418,7 +418,7 @@ const isOpen=id=>$(id).classList.contains('on');
    ===================================================== */
 $('#hood').innerHTML=BBP.uniq(`<svg viewBox="0 0 1200 840" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${BBP.neighborhood}</svg>`);
 $('#gear').innerHTML=ic('gear'); $('#homeBtn').innerHTML=ic('home');
-function sceneInner(sceneId,item,opts){const sc=BBP.scene(sceneId);return sc.markup+`<g transform="translate(${sc.place.x},${sc.place.y}) scale(${sc.place.w/400})">${BBP.itemG(item,opts)}</g>`}
+function sceneInner(sceneId,item,opts){const sc=BBP.scene(sceneId);return sc.markup+`<g transform="translate(${sc.place.x},${sc.place.y}) scale(${sc.place.w/400})">${BBP.placedG(item,opts)}</g>`}
 function modeIcons(){
  // 카드 그림은 켜 둔 항목에서: 기본 그림(모델Y·버스·강아지)이 켜져 있으면 그것, 꺼져 있으면 켜진 것 중 서로 다른 것
  // (아이가 카드 그림으로 놀이를 기억하므로 설정이 같으면 늘 같은 그림)
@@ -561,12 +561,13 @@ function driveOff(list,W){
  list.forEach(p=>{p.el.classList.remove('anim');move(p.el,catOf(p.item).motion);p.el.classList.add('driveoff');p.x=W+p.w;setPos(p)});
 }
 // 움직임: wheels=바퀴 굴리기, walk=다리 움직여 걷기(<g class="leg">) 또는 몸만 깡충(<g class="jump">, 토끼·개구리),
-//   fly=둥실 + 회전날개(<g class="float|rotor|rotor-tail|prop">), float=물결에 흔들림(<g class="hull|sail">), 그 밖=통통 뛰기
+//   afloat=물 위에 뜬 하늘 탈것(수상비행기): 물결에 흔들림 + 회전날개, fly=둥실 + 회전날개(<g class="float|rotor|rotor-tail|prop">), float=물결에 흔들림(<g class="hull|sail">), 그 밖=통통 뛰기
 function move(node,motion){
  if(motion==='wheels') node.classList.add('spin');
  else if(motion==='walk'&&node.querySelector('.leg,.jump')) walkers.set(node,'walk');
  else if(motion==='fly'&&node.querySelector('.float')) walkers.set(node,'fly');
  else if(motion==='float'&&node.querySelector('.hull')) walkers.set(node,'float');
+ else if(motion==='afloat') walkers.set(node,'afloat');
  else node.classList.add('hopping');
 }
 // 다리: 그림에서 먼저 그려진 다리 = 먼 쪽. 앞다리(가까운)·뒷다리(먼)는 +a, 나머지는 -a. a ≈ sin(t)×12°
@@ -585,8 +586,8 @@ const setT=(n,sel,v)=>n.querySelectorAll(sel).forEach(g=>g.setAttribute('transfo
 (function walkLoop(t){
  walkers.forEach((m,n)=>{ if(!n.isConnected){walkers.delete(n);return} if(mode&&n.classList.contains('roadcar')) return;
   if(m==='walk'){ const a=Math.sin(t/110)*12; setT(n,'.jump',`translate(0 ${(-16*Math.abs(Math.sin(t/190))).toFixed(2)})`); legRig(n).forEach(g=>g.l.setAttribute('transform',`rotate(${(g.base+g.sign*a).toFixed(2)} ${g.hx} ${g.hy})`)); }
-  else if(m==='fly'){ const y=Math.sin(t/420)*3, th=t/35, k=(.1+.9*Math.abs(Math.cos(th))).toFixed(3);
-   setT(n,'.float',`translate(0 ${y.toFixed(2)})`);
+  else if(m==='fly'||m==='afloat'){ const y=Math.sin(t/420)*3, th=t/35, k=(.1+.9*Math.abs(Math.cos(th))).toFixed(3);
+   setT(n,'.float',m==='fly'?`translate(0 ${y.toFixed(2)})`:`rotate(${(Math.sin(t/520)*1.5).toFixed(2)} 205 156)`);
    setT(n,'.rotor',`translate(256 58) scale(${k} 1) translate(-256 -58)`);
    setT(n,'.rotor-tail',`rotate(${(th*57.3%360).toFixed(1)} 64 84)`);
    setT(n,'.prop',`translate(338 97) scale(1 ${k}) translate(-338 -97)`); }
@@ -698,7 +699,7 @@ function roundPuzzle(){
   if(k<1){p.k=k;p.el.style.transform=`scale(${k})`;}
  }
  // 다 맞추면 조각을 걷어 내고 아래의 온전한 그림이 움직임 (조각이 덮고 있으면 움직임이 안 보임)
- outro=()=>{full.classList.add('show');later(()=>pieces.forEach(p=>p.el.classList.add('fade')),250);move(full,catOf(it).motion);itemSound(it);sayIt(it,350)};
+ outro=()=>{full.classList.add('show');later(()=>pieces.forEach(p=>p.el.classList.add('fade')),250);move(full,sceneId==='sea'&&catOf(it).motion==='fly'?'afloat':catOf(it).motion);itemSound(it);sayIt(it,350)};
  outro.wait=2200;
 }
 

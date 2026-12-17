@@ -2,7 +2,7 @@
    - 앱 파일: 인터넷이 되면 새로 받아 오고(고친 내용이 바로 반영), 안 되면 저장해 둔 것을 씀
    - 글꼴(Google Fonts): 한 번 받으면 저장해 두고 씀
    - 파일 이름을 바꾸거나 새 파일을 넣으면 아래 FILES에 추가 (tools/make_deploy.py가 자동으로 채움) */
-const CACHE = 'bbp-57c298b0';
+const CACHE = 'bbp-d169e5f0';
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./catalog/animals.js", "./catalog/core.js", "./catalog/facts.js", "./catalog/places.js", "./catalog/sea.js", "./catalog/sky.js", "./catalog/vehicles.js", "./icon/android_background.svg", "./icon/android_foreground.svg", "./icon/app_icon_1024.svg", "./icon/apple-touch-icon.png", "./icon/icon-192.png", "./icon/icon-512.png", "./icon/icon-maskable-512.png"];
 
 self.addEventListener('install', e => {

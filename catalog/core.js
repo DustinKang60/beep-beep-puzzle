@@ -114,13 +114,18 @@
     opts = Object.assign({ color: item.defaultColor }, opts || {});
     return item.art(opts);
   };
+  // 풍경 안의 항목. sink(수상비행기): 그만큼 내려 물에 닿게 하고, 그림자(첫 ellipse)는 제자리에 둠
+  BBP.placedG = function (item, opts) {
+    const g = BBP.itemG(item, opts), d = item.sink;
+    return d ? '<g transform="translate(0,' + d + ')">' + g.replace('<ellipse ', '<ellipse transform="translate(0,' + -d + ')" ') + '</g>' : g;
+  };
   // 퍼즐 풍경 + 항목
   BBP.sceneSVG = function (sceneId, item, opts, extraClass) {
     const sc = scenes[sceneId] || scenes.road;
     const k = sc.place.w / 400;
     return BBP.uniq('<svg viewBox="0 0 ' + sc.w + ' ' + sc.h + '" preserveAspectRatio="none" xmlns="' + NS + '" aria-hidden="true">' +
       sc.markup + (item ? '<g class="' + (extraClass || '') + '" transform="translate(' + sc.place.x + ',' + sc.place.y + ') scale(' + k + ')">' +
-      BBP.itemG(item, opts) + '</g>' : '') + '</svg>');
+      BBP.placedG(item, opts) + '</g>' : '') + '</svg>');
   };
   // 집(차고) : 바탕 → 주차된 항목 자리 → 문
   BBP.homeSVG = function (homeId, color, opts) {

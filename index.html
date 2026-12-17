@@ -78,6 +78,10 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .story .ko{font-family:var(--ko)}
 .story .en{font-family:var(--en);font-weight:700;color:var(--ink2)}
 .slot{position:absolute;background:rgba(255,255,255,.55);border:2px dashed var(--slot);border-radius:18px;z-index:2}
+.strip{position:absolute;z-index:1;pointer-events:none}
+.strip .story{padding:0 .4em;line-height:1.22;gap:.5em}
+.slot .tag{position:absolute;left:50%;top:calc(100% - 6px);transform:translateX(-50%);white-space:nowrap;font-size:17px;line-height:1.2;font-weight:700;color:var(--ink)}
+.slot .tag .ko{font-family:var(--ko);font-weight:400}.slot .tag .en{font-family:var(--en)}
 .slot>svg{position:absolute;left:1%;top:5.36%;width:98%;height:89.28%;pointer-events:none;transition:opacity .3s}
 .drag{position:absolute;touch-action:none;cursor:grab;z-index:5}
 .drag.dragging{z-index:50;cursor:grabbing;filter:drop-shadow(0 14px 14px rgba(44,52,64,.25))}
@@ -571,6 +575,9 @@ function bindDrag(p){
  const end=ev=>{
   if(ev.pointerId!==id) return; id=null; e.classList.remove('dragging'); e.style.transform=p.k?`scale(${p.k})`:''; poke();
   const moved=Math.hypot(ev.clientX-start.x,ev.clientY-start.y);
+  if(p.extra){ // 자리가 없는 선택지: 누르면 이름만, 그림자에 놓으면 돌아감
+   const tap=moved<12&&performance.now()-t0<600, hit=!tap&&targets.some(t=>Math.hypot(p.x-t.x,p.y-t.y)<t.tol);
+   back(p,hit); if(tap) p.onTap(); else if(hit) p.onWrong(); return; }
   if(moved<12&&performance.now()-t0<600){ if(S.tapHelp&&!p.noTap) place(p); else { p.onTap&&p.onTap(); back(p,false);} return; }
   // 제자리가 반경 안에 있고, 다른 빈 자리보다 가까울 때만 맞춤 (길쭉한 칸에서 옆 칸에 놓아도 맞춰지는 것 방지)
   const dOwn=Math.hypot(p.x-p.T.x,p.y-p.T.y);
@@ -694,22 +701,53 @@ function trayFor(pts,w,h){
 }
 
 /* ---------- 놀이 1: 그림자 맞추기 ---------- */
+// 그림자가 비슷해서 틀린 선택지로 함께 내지 않는 묶음
+const ALIKE=[['horse','zebra','cow','giraffe'],['dog','fox','cat'],['cat','tiger','lion'],['bear','raccoon','hippo','pig','tiger'],['duck','hen'],['butterfly','bee'],['car','modely','police'],['fire','bus','dump'],['plane','seaplane','biplane'],['heli','drone'],['sail','tallship'],['tug','ferry','cargo'],['speedboat','canoe']];
+const alike=(a,b)=>ALIKE.some(g=>g.includes(a.id)&&g.includes(b.id));
+let shadowNext=null; // 지난 판에 자리가 없던 것 → 이번 판의 정답
 function roundShadow(){
- const pool=activeItems(), n=Math.min(LEVELS[S.level].shadow,pool.length), its=pickSpread(pool,n);
+ // 정답 n개 + 자리가 없는 선택지 하나(extra). 켜 둔 것이 모자라면 정답을 줄이고, 하나뿐이면 선택지 없이
+ const pool=activeItems(), n=Math.max(1,Math.min(LEVELS[S.level].shadow,pool.length-1));
+ const first=pool.find(i=>i.id===shadowNext), its=first?[first,...pickSpread(pool.filter(i=>i!==first),n-1)]:pickSpread(pool,n);
+ const rest=pool.filter(i=>!its.includes(i)), far=rest.filter(i=>!its.some(q=>alike(i,q))), extra=sample(far.length?far:rest,1)[0];
+ const all=extra?[...its,extra]:its, m=all.length;
  const W=stage.clientWidth,H=stage.clientHeight, narrow=isNarrow(W,H);
- const cols=narrow?Math.min(n,2):n, rows=Math.ceil(n/cols);
- const top={x:0,y:H*.03,w:W,h:H*.47}, bot={x:0,y:H*.54,w:W,h:H*.42};
- const cw=Math.min(W/(cols+(narrow?.3:1))*.9,(top.h/rows)*.72*2,380), ch=cw/2;
- const tp=gridPts(n,cols,top), pp=gridPts(n,cols,bot);
+ const cols=narrow?Math.min(n,2):n, rows=Math.ceil(n/cols), bc=W<H?Math.min(m,2):m, br=Math.ceil(m/bc);
+ const top={x:0,y:H*.02,w:W,h:H*.37}, bot={x:0,y:H*.63,w:W,h:H*.35};
+ const cw=Math.min(W/(Math.max(cols,bc)+(narrow?.3:1))*.9,(top.h/rows)*.68*2,(bot.h/br)*.66*2,380), ch=cw/2;
+ const tp=gridPts(n,cols,top), pp=gridPts(m,bc,bot);
  trayFor(pp,cw,ch);
+ const strip=el('div','strip'); box(strip,W/2,H*.515,Math.min(W*.94,900),H*.2); // 목소리가 말하는 문장이 글자로 나오는 곳
+ const tell=(ko,en,delay=250)=>{ const j=a=>a.filter(Boolean).join(' '); speak(j(ko),j(en),delay); showStory(strip,{ko,en}); };
  its.forEach((it,i)=>{const [x,y]=tp[i];const e=el('div','slot',stage,BBP.itemSVG(it,{silhouette:true}));box(e,x,y,cw*1.02,ch*1.12);targets.push({el:e,x,y,tol:Math.max(cw,ch)*.6,key:it.id})});
- mix(its,its).forEach((it,i)=>{
+ let order=shuffle(all); for(let k=0;k<20&&n>1&&its.every((q,i)=>q===order[i]);k++) order=shuffle(all);
+ let left=null;
+ order.forEach((it,i)=>{
+  const o={item:it,html:BBP.itemSVG(it),w:cw,h:ch,hx:pp[i][0],hy:pp[i][1]}, k=nm(it.name,'ko'), e=noun(it,'en');
+  if(it===extra){
+   left=mkPiece(Object.assign(o,{extra:true,
+    onTap:()=>{itemSound(it);tell([`${k}!`,''],[`${nm(it.name,'en')}!`,''])},
+    onWrong:()=>{tell([`${k}${josa(k,'은','는')} 자리가 없네!`,''],[`No spot for the ${e}!`,'']);
+     later(()=>{left.el.classList.remove('wiggle');void left.el.offsetWidth;left.el.classList.add('wiggle')},500)}}));
+   pieces.pop(); return; // 완성 판정과 도움 반짝임은 정답만 셈
+  }
   const T0=targets.find(q=>q.key===it.id);
-  mkPiece({item:it,html:BBP.itemSVG(it),w:cw,h:ch,hx:pp[i][0],hy:pp[i][1],T:T0,
+  mkPiece(Object.assign(o,{T:T0,
    onTap:()=>itemSound(it),
-   onPlace:()=>{T0.el.style.background='transparent';T0.el.style.borderColor='transparent';T0.el.firstChild.style.opacity=0;itemSound(it);sayName(it,true)}});
+   onPlace:()=>{T0.el.style.background='transparent';T0.el.style.borderColor='transparent';T0.el.firstChild.style.opacity=0;
+    el('div','tag',T0.el,langs().map(l=>`<span class="${l}">${nm(it.name,l)}</span>`).join(' ')).style.fontSize=clamp(cw*.1,17,26)+'px';
+    itemSound(it);showStory(strip,sayIt(it,350))}}));
  });
- outro=()=>{sfx.vroom();driveOff(pieces,W);speak('안녕, 안녕!','Bye-bye!',0)};
+ tell(['누구 그림자일까?',''],['Whose shadow is it?',''],500);
+ outro=()=>{};
+ outro.play=done=>{ const t0=performance.now(), bye=()=>{
+  if(talking()&&performance.now()-t0<8000) return later(bye,150); // 마지막 그림의 문장을 다 말하고(읽고) 나서
+  sfx.vroom(); document.querySelectorAll('.slot .tag').forEach(t=>t.remove()); driveOff(pieces,W);
+  if(left){ shadowNext=extra.id; const k=nm(extra.name,'ko'); move(left.el,motionOf(extra));
+   tell(['안녕, 안녕!',`${k}${josa(k,'은','는')} 다음에 만나!`],['Bye-bye!',`See you next time, ${noun(extra,'en')}!`]); }
+  else { shadowNext=null; tell(['안녕, 안녕!',''],['Bye-bye!','']); }
+  whenQuiet(done,S.voice?1800:3000); };
+  later(bye,S.voice?900:2300); };
 }
 
 /* ---------- 놀이 2: 조각 퍼즐 ---------- */

@@ -70,6 +70,13 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 @keyframes bump{40%{transform:scale(1.2)}}
 #stage{position:absolute;left:0;right:0;top:84px;bottom:env(safe-area-inset-bottom)}
 .tray{position:absolute;background:#fff;border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);z-index:1}
+/* 조각 퍼즐을 다 맞춘 뒤 빈칸에 나오는 설명 글자 (크기는 showStory가 칸에 맞춤) */
+.story{position:absolute;inset:0;padding:.6em .9em;display:flex;flex-direction:column;gap:.9em;text-align:center;line-height:1.4;word-break:keep-all;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}
+.story.show{opacity:1;transform:none}
+.story>:first-child{margin-top:auto}.story>:last-child{margin-bottom:auto} /* 가운데 정렬이면서 넘침도 잴 수 있게 */
+.story b{display:block;font-size:1.35em;font-weight:inherit;color:var(--ink)}
+.story .ko{font-family:var(--ko)}
+.story .en{font-family:var(--en);font-weight:700;color:var(--ink2)}
 .slot{position:absolute;background:rgba(255,255,255,.55);border:2px dashed var(--slot);border-radius:18px;z-index:2}
 .slot>svg{position:absolute;left:1%;top:5.36%;width:98%;height:89.28%;pointer-events:none;transition:opacity .3s}
 .drag{position:absolute;touch-action:none;cursor:grab;z-index:5}
@@ -377,7 +384,16 @@ const says=(it,l)=>it.says?nm(it.says,l):'';
 // "오리다! 꽥꽥!" / "It's a duck! Quack quack!"
 function sayIt(it,delay){const k=nm(it.name,'ko'),e=noun(it,'en');
  const f=fact(it), tail=l=>says(it,l)?` ${says(it,l)}!`:'';
- speak(`${k}${josa(k,'이다','다')}!${tail('ko')}${f[0]}`,`It's ${an(e)} ${e}!${tail('en')}${f[1]}`,delay)}
+ const ko=`${k}${josa(k,'이다','다')}!${tail('ko')}`, en=`It's ${an(e)} ${e}!${tail('en')}`;
+ speak(ko+f[0],en+f[1],delay); return {ko:[ko,f[0].trim()],en:[en,f[1].trim()]}; } // 말한 문장 [이름, 특징]
+// 방금 말한 문장을 빈칸(box)에 글자로. 칸에 다 들어갈 때까지 글자를 줄임
+function showStory(box,said){
+ const d=el('div','story',box,langs().map(l=>`<div class="${l}"><b>${said[l][0]}</b>${said[l][1]}</div>`).join(''));
+ let fs=Math.min(36,box.clientWidth/11); d.style.fontSize=fs+'px';
+ const z=d.lastChild, over=()=>z.offsetTop+z.offsetHeight>d.clientHeight-fs*.6||d.scrollWidth>d.clientWidth; // 아래 여백까지 남는지
+ while(fs>12&&over()) d.style.fontSize=--fs+'px';
+ void d.offsetWidth; d.classList.add('show');
+}
 // 두 언어 글자를 순서대로: 첫 줄은 크게
 const langSpans=(ko,en,sep='')=>{const L=langs();return L.map((l,i)=>`<span class="${l}${L.length>1?(i?' sub':' lead'):''}">${l==='ko'?ko:en}</span>`).join(sep)};
 
@@ -699,8 +715,8 @@ function roundPuzzle(){
   if(k<1){p.k=k;p.el.style.transform=`scale(${k})`;}
  }
  // 다 맞추면 조각을 걷어 내고 아래의 온전한 그림이 움직임 (조각이 덮고 있으면 움직임이 안 보임)
- outro=()=>{full.classList.add('show');later(()=>pieces.forEach(p=>p.el.classList.add('fade')),250);move(full,sceneId==='sea'&&catOf(it).motion==='fly'?'afloat':catOf(it).motion);itemSound(it);sayIt(it,350)};
- outro.wait=2200;
+ outro=()=>{full.classList.add('show');later(()=>pieces.forEach(p=>p.el.classList.add('fade')),250);move(full,sceneId==='sea'&&catOf(it).motion==='fly'?'afloat':catOf(it).motion);itemSound(it);showStory(tray,sayIt(it,350))};
+ outro.wait=S.facts?(S.voice?4000:5500):(S.voice?2200:3000); // 글자를 읽을 시간 (말이 더 길면 말이 끝날 때까지)
 }
 
 /* ---------- 놀이 4: 듣고 찾기 (영어 듣기) ----------

@@ -69,10 +69,11 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 @keyframes bump{40%{transform:scale(1.2)}}
 #stage{position:absolute;left:0;right:0;top:84px;bottom:env(safe-area-inset-bottom)}
 .tray{position:absolute;background:#fff;border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);z-index:1}
-/* 조각 퍼즐을 다 맞춘 뒤 빈칸에 나오는 설명 글자 (크기는 showStory가 칸에 맞춤) */
+/* 조각 퍼즐·색깔 차고를 다 한 뒤 빈칸에 나오는 글자 (크기는 showStory가 칸에 맞춤) */
 .story{position:absolute;inset:0;padding:.6em .9em;display:flex;flex-direction:column;gap:.9em;text-align:center;line-height:1.4;word-break:keep-all;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}
 .story.show{opacity:1;transform:none}
 .story>:first-child{margin-top:auto}.story>:last-child{margin-bottom:auto} /* 가운데 정렬이면서 넘침도 잴 수 있게 */
+.story.wide{flex-direction:row;gap:1.2em}.story.wide>div{flex:1;margin:auto 0} /* 납작한 칸: 두 언어를 나란히 */
 .story b{display:block;font-size:1.35em;font-weight:inherit;color:var(--ink)}
 .story .ko{font-family:var(--ko)}
 .story .en{font-family:var(--en);font-weight:700;color:var(--ink2)}
@@ -136,8 +137,9 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .doorhit{position:absolute;border-radius:6px;z-index:2;pointer-events:none}
 .say{position:absolute;transform:translate(-50%,-100%) scale(.6);background:#fff;border-radius:999px;padding:8px 18px;box-shadow:var(--shadow);font-size:20px;font-weight:800;white-space:nowrap;opacity:0;transition:opacity .25s,transform .3s cubic-bezier(.3,1.4,.5,1);z-index:20;pointer-events:none}
 .say.show{opacity:1;transform:translate(-50%,-100%) scale(1)}
+.say.lines{border-radius:22px;padding:8px 16px;font-size:17px;line-height:1.45;text-align:center}
+.say.lines span{display:block}
 .say .ko{font-family:var(--ko);font-weight:400}
-.say .dot{color:var(--slot);margin:0 8px}
 .pick{position:absolute;border:1px solid var(--line);border-radius:26px;background:#fff;box-shadow:var(--shadow);padding:0;cursor:pointer;display:grid;place-items:center;transition:opacity .35s,transform .35s,box-shadow .35s;touch-action:none}
 .pick svg{width:86%;height:auto;pointer-events:none}
 .pick.gone{opacity:0;transform:scale(.85);pointer-events:none}
@@ -401,10 +403,13 @@ function sayIt(it,delay){const k=nm(it.name,'ko'),e=noun(it,'en');
  speak(ko+f[0],en+f[1],delay); return {ko:[ko,f[0].trim()],en:[en,f[1].trim()]}; } // 말한 문장 [이름, 특징]
 // 방금 말한 문장을 빈칸(box)에 글자로. 칸에 다 들어갈 때까지 글자를 줄임
 function showStory(box,said){
- const d=el('div','story',box,langs().map(l=>`<div class="${l}"><b>${said[l][0]}</b>${said[l][1]}</div>`).join(''));
- let fs=Math.min(36,box.clientWidth/11); d.style.fontSize=fs+'px';
- const z=d.lastChild, over=()=>z.offsetTop+z.offsetHeight>d.clientHeight-fs*.6||d.scrollWidth>d.clientWidth; // 아래 여백까지 남는지
- while(fs>12&&over()) d.style.fontSize=--fs+'px';
+ box.querySelectorAll('.story').forEach(n=>n.remove());
+ const L=langs(), d=el('div','story',box,L.map(l=>`<div class="${l}"><b>${said[l][0]}</b>${said[l][1]}</div>`).join(''));
+ // 칸에 다 들어가는 가장 큰 글자. 위아래로 놓을 때와 나란히 놓을 때 중 더 큰 쪽
+ const fit=wide=>{ d.classList.toggle('wide',wide); let fs=Math.min(36,Math.floor(box.clientWidth/(wide?18:11)));
+  const over=()=>[...d.children].some(z=>z.offsetTop+z.offsetHeight>d.clientHeight-fs*.6||z.scrollWidth>z.clientWidth)||d.scrollWidth>d.clientWidth;
+  d.style.fontSize=fs+'px'; while(fs>12&&over()) d.style.fontSize=--fs+'px'; return over()?0:fs; };
+ const col=fit(false); if(L.length>1&&fit(true)<=col) fit(false);
  void d.offsetWidth; d.classList.add('show');
 }
 // 두 언어 글자를 순서대로: 첫 줄은 크게
@@ -819,7 +824,7 @@ function roundGarage(){
  });
  const cc=narrow?Math.min(nc,2):nc, cr=Math.ceil(nc/cc);
  const cw=Math.min(hw*.95,W/(cc+(narrow?.3:1))*.9,(botA.h/cr)*.62*2,320), ch=cw/2, cp=gridPts(nc,cc,botA);
- trayFor(cp,cw,ch);
+ const tray=trayFor(cp,cw,ch);
  mix(carCols,cols).forEach((c,i)=>{
   const T0=targets.find(q=>q.key===c.k), it=pickFor(c.k);
   mkPiece({item:it,html:BBP.itemSVG(it,{color:c.k}),w:cw,h:ch,hx:cp[i][0],hy:cp[i][1],T:T0,
@@ -837,17 +842,24 @@ function roundGarage(){
     T0.house.querySelector('.parked').innerHTML=BBP.parkedG(homeId,it,{color:c.k});
     T0.house.classList.add('lit');
     later(()=>{T0.house.querySelector('.garage-door').classList.remove('open');sfx.doorShut()},350);
-    itemSound(it); const n=nm(it.name,'ko'); speak(`${c.ko}! ${c.adj} ${n} 쏙!`,`${c.en}! The ${c.en.toLowerCase()} ${noun(it,'en')} goes in!`);
-    const b=el('div','say',stage,langSpans(c.ko,c.en,'<span class="dot">·</span>')); b.style.color=c.txt;
-    const bw=b.offsetWidth/2+8; b.style.left=clamp(T0.x,bw,W-bw)+'px'; b.style.top=(T0.top-6)+'px'; // 화면 밖으로 나가지 않게 requestAnimationFrame(()=>b.classList.add('show'));
-    setTimeout(()=>b.classList.remove('show'),1800);
+    const n=nm(it.name,'ko'), e=`The ${c.en.toLowerCase()} ${noun(it,'en')}`; T0.car={ko:`${c.adj} ${n}`,en:e};
+    const said={ko:[`${c.ko}!`,`${c.adj} ${n} 쏙!`],en:[`${c.en}!`,`${e} goes in!`]};
+    itemSound(it); speak(said.ko.join(' '),said.en.join(' '));
+    // 말한 문장을 글자로: 차가 남아 있으면 집 위 말풍선(말이 끝날 때까지), 마지막 차면 아래 빈칸에 크게
+    stage.querySelectorAll('.say').forEach(b=>b.remove());
+    if(pieces.every(q=>q.done)){ box(tray,W/2,botA.y+botA.h*.48,Math.min(W*.92,760),Math.max(botA.h*.92,tray.offsetHeight)); return showStory(tray,said); } // 차가 다 빠진 칸은 글자가 크게 들어가게 키움
+    const b=el('div','say lines',stage,langSpans(said.ko.join(' '),said.en.join(' '))); b.style.color=c.txt;
+    const bw=b.offsetWidth/2+8; b.style.left=clamp(T0.x,bw,W-bw)+'px'; b.style.top=Math.max(T0.top-6,b.offsetHeight+2)+'px'; // 화면 밖으로 나가지 않게
+    void b.offsetWidth; b.classList.add('show');
+    whenQuiet(()=>b.classList.remove('show'),S.voice?2500:4000);
    }});
  });
  outro=()=>{};
  outro.play=done=>{
   const full=targets.filter(t=>t.item), shut=new Set(full), t00=performance.now(); let last=t00, ended=false;
   const open=t=>{ shut.delete(t); t.house.querySelector('.garage-door').classList.add('open'); t.el.classList.remove('hint'); sfx.door();
-   later(()=>{ if(shut.has(t)) return; t.house.classList.remove('peek'); void t.house.offsetWidth; t.house.classList.add('peek'); itemSound(t.item); speak('까꿍!','Peekaboo!',250); },420); };
+   later(()=>{ if(shut.has(t)) return; t.house.classList.remove('peek'); void t.house.offsetWidth; t.house.classList.add('peek'); itemSound(t.item);
+    speak(`까꿍! ${t.car.ko}!`,`Peekaboo! ${t.car.en}!`,250); showStory(tray,{ko:['까꿍!',t.car.ko+'!'],en:['Peekaboo!',t.car.en+'!']}); },420); };
   const close=t=>{ shut.add(t); t.house.querySelector('.garage-door').classList.remove('open'); sfx.doorShut(); };
   // 마중: 강아지나 고양이가 현관에서 나옴
   const host=full[full.length-1].house, pet=sample(['dog','cat'].map(id=>BBP.item(id)).filter(Boolean),1)[0], g=host.querySelector('.pet');
@@ -861,7 +873,7 @@ function roundGarage(){
   later(()=>{ if(last===t00) open(demo); },1500);
   later(()=>{ if(last===t00&&!shut.has(demo)) close(demo); last=Math.max(last,performance.now()); full.forEach(t=>{if(shut.has(t))t.el.classList.add('hint')}); check(); },3600);
   const check=()=>{ const now=performance.now();
-   if(now-last<5000&&now-t00<40000) return later(check,200);
+   if((now-last<5000||talking())&&now-t00<40000) return later(check,200);
    ended=true; full.forEach(t=>{t.el.classList.remove('hint');if(!shut.has(t))close(t)}); done(); };
  };
 }

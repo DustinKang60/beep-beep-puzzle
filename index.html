@@ -135,11 +135,14 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 /* 까꿍: 차가 차고에서 앞으로 똑바로 나왔다가 들어감 */
 .house .parked{transform-box:fill-box;transform-origin:50% 100%;transition:transform .7s ease-in-out}
 .house.peek .parked{transform:translateY(22px) scale(1.25)}
+/* 몇 번째로 들어간 차인지: 차고 지붕의 숫자 */
+.num{transform-box:fill-box;transform-origin:center;animation:numpop .6s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes numpop{from{transform:scale(0)}}
 .house.tap{cursor:pointer;touch-action:none}
 .doorhit{position:absolute;border-radius:6px;z-index:2;pointer-events:none}
 .say{position:absolute;transform:translate(-50%,-100%) scale(.6);background:#fff;border-radius:999px;padding:8px 18px;box-shadow:var(--shadow);font-size:20px;font-weight:800;white-space:nowrap;opacity:0;transition:opacity .25s,transform .3s cubic-bezier(.3,1.4,.5,1);z-index:20;pointer-events:none}
 .say.show{opacity:1;transform:translate(-50%,-100%) scale(1)}
-.say.lines{border-radius:22px;padding:8px 16px;font-size:17px;line-height:1.45;text-align:center}
+.say.lines{width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;white-space:normal;border-radius:22px;padding:8px 16px;font-size:17px;line-height:1.45;text-align:center}
 .say.lines span{display:block}
 .say .ko{font-family:var(--ko);font-weight:400}
 .pick{position:absolute;border:1px solid var(--line);border-radius:26px;background:#fff;box-shadow:var(--shadow);padding:0;cursor:pointer;display:grid;place-items:center;transition:opacity .35s,transform .35s,box-shadow .35s;touch-action:none}
@@ -575,7 +578,7 @@ function place(p){
  p.done=true; clearHint(); p.el.classList.add('anim','placed');
  if(p.place) p.place(p); else { p.x=p.T.x; p.y=p.T.y; setPos(p); p.el.style.transform=''; }
  sfx.pop(); ring(p.T.x,p.T.y);
- later(()=>{ p.onPlace&&p.onPlace(p); if(!busy&&pieces.every(q=>q.done)){ busy=true; whenQuiet(finish,700);} },p.placeMs||470);
+ later(()=>{ p.landed=true; p.onPlace&&p.onPlace(p); if(!busy&&pieces.every(q=>q.landed)){ busy=true; whenQuiet(finish,700);} },p.placeMs||470);
 }
 function finish(){
  // 조각 퍼즐(outro.wait): 움직이는 그림과 특징 말이 끝난 뒤 칭찬
@@ -799,6 +802,8 @@ const HOME_FUN={garage:{
  smoke:'<circle cx="57" cy="58" r="15" fill="#A7B2BC"/><circle cx="60" cy="58" r="17" fill="#B3BDC6"/><circle cx="58" cy="58" r="16" fill="#ADB8C1"/>',
  pet:{from:[139,270,.16],to:[163,295,.32]}}}; // 문 앞 → 잔디 (가운데 x, 발끝 y, 크기)
 const petAt=([x,y,k])=>`translate(${x-200*k}px,${y-183*k}px) scale(${k})`;
+// 숫자 세기: 읽는 말, 대수, 영어
+const COUNT=[['하나','한','One'],['둘','두','Two'],['셋','세','Three'],['넷','네','Four'],['다섯','다섯','Five'],['여섯','여섯','Six']];
 function roundGarage(){
  const L=LEVELS[S.level], W=stage.clientWidth,H=stage.clientHeight;
  const narrow=isNarrow(W,H);
@@ -845,11 +850,13 @@ function roundGarage(){
     T0.house.classList.add('lit');
     later(()=>{T0.house.querySelector('.garage-door').classList.remove('open');sfx.doorShut()},350);
     const n=nm(it.name,'ko'), e=`The ${c.en.toLowerCase()} ${noun(it,'en')}`; T0.car={ko:`${c.adj} ${n}`,en:e};
-    const said={ko:[`${c.ko}!`,`${c.adj} ${n} 쏙!`],en:[`${c.en}!`,`${e} goes in!`]};
+    const cnt=pieces.filter(q=>q.landed).length, N=COUNT[cnt-1], all=cnt===pieces.length&&cnt>1; // 들어간 차를 세고, 마지막에는 모두 몇 대인지
+    T0.house.querySelector('svg').insertAdjacentHTML('beforeend',`<g class="num"><circle cx="285" cy="146" r="25" fill="#fff" stroke="${c.txt}" stroke-width="4"/><text x="285" y="158" text-anchor="middle" font-size="35" font-weight="800" fill="${c.txt}">${cnt}</text></g>`);
+    const said={ko:[`${N[0]}!`,`${c.ko}! ${c.adj} ${n} 쏙!${all?` 모두 ${N[1]} 대예요!`:''}`],en:[`${N[2]}!`,`${c.en}! ${e} goes in!${all?` ${N[2]} cars!`:''}`]};
     itemSound(it); speak(said.ko.join(' '),said.en.join(' '));
     // 말한 문장을 글자로: 차가 남아 있으면 집 위 말풍선(말이 끝날 때까지), 마지막 차면 아래 빈칸에 크게
     stage.querySelectorAll('.say').forEach(b=>b.remove());
-    if(pieces.every(q=>q.done)){ box(tray,W/2,botA.y+botA.h*.48,Math.min(W*.92,760),Math.max(botA.h*.92,tray.offsetHeight)); return showStory(tray,said); } // 차가 다 빠진 칸은 글자가 크게 들어가게 키움
+    if(cnt===pieces.length){ box(tray,W/2,botA.y+botA.h*.48,Math.min(W*.92,760),Math.max(botA.h*.92,tray.offsetHeight)); return showStory(tray,said); } // 차가 다 빠진 칸은 글자가 크게 들어가게 키움
     const b=el('div','say lines',stage,langSpans(said.ko.join(' '),said.en.join(' '))); b.style.color=c.txt;
     const bw=b.offsetWidth/2+8; b.style.left=clamp(T0.x,bw,W-bw)+'px'; b.style.top=Math.max(T0.top-6,b.offsetHeight+2)+'px'; // 화면 밖으로 나가지 않게
     void b.offsetWidth; b.classList.add('show');
@@ -872,8 +879,10 @@ function roundGarage(){
    if(ended||now-lock<600) return; lock=now; last=now; shut.has(t)?open(t):close(t); }); });
   // 먼저 한 번 보여 주고(아이가 그사이 눌렀으면 생략), 문을 반짝여 눌러 보게 함
   const demo=full[0];
-  later(()=>{ if(last===t00) open(demo); },1500);
-  later(()=>{ if(last===t00&&!shut.has(demo)) close(demo); last=Math.max(last,performance.now()); full.forEach(t=>{if(shut.has(t))t.el.classList.add('hint')}); check(); },3600);
+  const show=()=>{ if(talking()&&performance.now()-t00<9000) return later(show,150); // 마지막 차의 문장이 끝난 뒤에
+   if(last===t00) open(demo); later(rest,2100); };
+  const rest=()=>{ if(last===t00&&!shut.has(demo)) close(demo); last=Math.max(last,performance.now()); full.forEach(t=>{if(shut.has(t))t.el.classList.add('hint')}); check(); };
+  later(show,1500);
   const check=()=>{ const now=performance.now();
    if((now-last<5000||talking())&&now-t00<40000) return later(check,200);
    ended=true; full.forEach(t=>{t.el.classList.remove('hint');if(!shut.has(t))close(t)}); done(); };

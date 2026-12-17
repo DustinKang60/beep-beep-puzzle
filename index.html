@@ -57,8 +57,6 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .hold{position:absolute;width:60px;height:60px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);display:grid;place-items:center;cursor:pointer;z-index:40;color:var(--icon);padding:0}
 .hold::after{content:'';position:absolute;inset:-7px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--gauge,#3F6E9E) calc(var(--p,0)*1turn),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
 .gear{top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:52px;height:52px;background:rgba(255,255,255,.85)}
-.tip{position:absolute;background:var(--ink);color:#fff;font-family:var(--ko);font-size:15px;padding:7px 13px;border-radius:12px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;z-index:45}
-.tip.show{opacity:1}
 
 /* ---------- game ---------- */
 #game{background:var(--bg)}
@@ -194,15 +192,14 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .sw.on::after{transform:translateX(24px)}
 .panel h3.sec{margin:14px 6px 8px;font-weight:400;font-size:16px;color:var(--ink2)}
 .catcard .row{border:none}
-.ktabs{display:flex;gap:8px;overflow-x:auto;margin:6px 0 4px;padding:2px 1px 4px;scrollbar-width:none}
+.ktabs{display:flex;gap:6px;overflow-x:auto;margin:6px 0 4px;padding:2px 1px 4px;scrollbar-width:none}
 .ktabs::-webkit-scrollbar{display:none}
-.ktab{flex:1 0 auto;min-width:60px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:8px 8px;cursor:pointer;text-align:center;color:var(--ink)}
+.ktab{flex:1 0 auto;min-width:0;border:1px solid var(--line);border-radius:14px;background:#fff;padding:8px 4px;cursor:pointer;text-align:center;color:var(--ink)}
 .ktab b{display:block;font-weight:400;font-size:16px;white-space:nowrap}
 .ktab small{display:block;font-family:var(--en);font-size:12px;color:var(--ink2)}
 .ktab.sel{background:var(--accent);border-color:var(--accent);color:#fff}
 .ktab.sel small{color:#DCE6F0}
 .ktab.off:not(.sel) b{opacity:.45}
-.chips.dimc{opacity:.4;pointer-events:none}
 .catcard .cnt{font-family:var(--en);font-size:14px;color:var(--ink2);margin-left:10px}
 .catcard.dim .chips,.catcard.dim .row span{opacity:.4}
 .catcard.dim .chips{pointer-events:none}
@@ -213,7 +210,9 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .note{font-size:14px;color:var(--ink2);padding:4px 6px 10px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .actions button{flex:1;min-height:50px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink)}
-.actions.kinds{margin:2px 0 10px}
+.klabel{font-size:14px;color:var(--ink2);margin:10px 4px 6px}
+.add{border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);min-height:44px;font-size:15px;cursor:pointer}
+.add.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .actions button svg.ic{width:20px;height:20px;color:var(--icon)}
 .actions .primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .actions .primary svg.ic{color:#fff}
@@ -230,14 +229,12 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
     <div class="modes" id="modes"></div>
     <div class="road" id="road"></div>
     <button class="hold gear" id="gear" aria-label="보호자 설정 / Parent settings"></button>
-    <div class="tip" id="gearTip" style="top:80px;right:12px"></div>
   </section>
 
   <!-- GAME -->
   <section id="game" class="screen">
     <div class="topbar">
       <button class="hold homebtn" id="homeBtn" aria-label="처음으로 / Home"></button>
-      <div class="tip" id="homeTip" style="top:84px;left:12px"></div>
       <div class="stars" id="stars"></div>
     </div>
     <div id="stage"></div>
@@ -279,8 +276,8 @@ const PRAISE=[['잘했어요!','Great job!'],['최고야!','Awesome!'],['멋져�
 const LEVELS={baby:{shadow:1,grid:[2,1],homes:2,cars:1,listen:2,asks:2},easy:{shadow:2,grid:[3,1],homes:2,cars:2,listen:3,asks:3},normal:{shadow:3,grid:[2,2],homes:4,cars:4,listen:4,asks:3}};
 const VOICE_LANG={ko:'ko-KR',en:'en-CA',fr:'fr-CA'};
 const UI={
- ko:{_name:'한국어',settings:'보호자 설정',level:'난이도',baby:'아기',easy:'쉬움',normal:'보통',babySub:'1~2개',easySub:'2~3개',normalSub:'3~4개',kinds:'종류와 항목',show:'놀이에 나올 것',kindOn:'이 종류 보이기',offTag:'꺼짐',nOn:'개 켜짐',vlang:'아이에게 들려줄 목소리',ui:'설정 화면 언어',both:'둘 다, 한국어 먼저',enFirst:'둘 다, 영어 먼저',sound:'소리 효과',voice:'목소리',tapHelp:'톡 도움 (누르면 제자리로)',limit:'놀이 시간 알림',off:'끄기',min:'분',close:'닫기',testVoice:'목소리 들어보기',reset:'별 초기화',previewRest:'쉬는 화면 보기',holdGear:'2초 동안 꾹 누르세요',holdHome:'꾹 누르면 처음으로',restHold:'보호자: 2초 꾹 눌러 계속하기',note:'짧게 놀고, 어른이 옆에서 함께 놀아 주는 것이 가장 좋아요.',mShadow:'그림자 맞추기',mPuzzle:'조각 퍼즐',mGarage:'색깔 차고',mListen:'듣고 찾기',again:'다시 듣기',pcs:'개',facts:'특징 알려주기 (귀가 길어요)',only:n=>n+'만 나오게',allKinds:'모든 종류 나오게',pzSquare:'네모',pzJigsaw:'직소',pzLevel:'난이도대로',pzGhost:'흐린 밑그림 보이기',pzNote:'6개부터는 톡 도움 없이 직접 끌어서 맞춰요. 12개는 태블릿에서 하기 좋아요.'},
- en:{_name:'English',settings:'Parent settings',level:'Difficulty',baby:'Baby',easy:'Easy',normal:'Normal',babySub:'1–2 pieces',easySub:'2–3 pieces',normalSub:'3–4 pieces',kinds:'Kinds and items',show:'What to show',kindOn:'Show this kind',offTag:'Off',nOn:' on',vlang:'Voice for the child',ui:'Settings language',both:'Both, Korean first',enFirst:'Both, English first',sound:'Sound effects',voice:'Voice',tapHelp:'Tap help (tap to snap)',limit:'Play-time reminder',off:'Off',min:' min',close:'Close',testVoice:'Test voice',reset:'Reset stars',previewRest:'Preview nap screen',holdGear:'Press and hold 2 s',holdHome:'Hold to go home',restHold:'Parent: hold 2 s to keep playing',note:'For toddlers, keep sessions short and play together with them.',mShadow:'Shadow match',mPuzzle:'Picture puzzle',mGarage:'Color garage',mListen:'Listen and find',again:'Listen again',pcs:' pcs',facts:'Tell a fact (It has long ears)',only:n=>'Only '+n,allKinds:'Show all kinds',pzSquare:'Square',pzJigsaw:'Jigsaw',pzLevel:'By level',pzGhost:'Show faint picture',pzNote:'From 6 pieces, tap help is off and pieces are dragged. 12 pieces is best on a tablet.'}
+ ko:{_name:'한국어',settings:'보호자 설정',level:'난이도',baby:'아기',easy:'쉬움',normal:'보통',babySub:'1~2개',easySub:'2~3개',normalSub:'3~4개',kinds:'종류와 항목',show:'놀이에 나올 것',allTab:'모두',together:'함께 나오게',offTag:'꺼짐',nOn:'개 켜짐',vlang:'아이에게 들려줄 목소리',ui:'설정 화면 언어',both:'둘 다, 한국어 먼저',enFirst:'둘 다, 영어 먼저',sound:'소리 효과',voice:'목소리',tapHelp:'톡 도움 (누르면 제자리로)',limit:'놀이 시간 알림',off:'끄기',min:'분',close:'닫기',testVoice:'목소리 들어보기',reset:'별 초기화',previewRest:'쉬는 화면 보기',restHold:'보호자: 2초 꾹 눌러 계속하기',note:'짧게 놀고, 어른이 옆에서 함께 놀아 주는 것이 가장 좋아요.',mShadow:'그림자 맞추기',mPuzzle:'조각 퍼즐',mGarage:'색깔 차고',mListen:'듣고 찾기',again:'다시 듣기',pcs:'개',facts:'특징 알려주기 (귀가 길어요)',pzSquare:'네모',pzJigsaw:'직소',pzLevel:'난이도대로',pzGhost:'흐린 밑그림 보이기',pzNote:'6개부터는 톡 도움 없이 직접 끌어서 맞춰요. 12개는 태블릿에서 하기 좋아요.'},
+ en:{_name:'English',settings:'Parent settings',level:'Difficulty',baby:'Baby',easy:'Easy',normal:'Normal',babySub:'1–2 pieces',easySub:'2–3 pieces',normalSub:'3–4 pieces',kinds:'Kinds and items',show:'What to show',allTab:'All',together:'Also show',offTag:'Off',nOn:' on',vlang:'Voice for the child',ui:'Settings language',both:'Both, Korean first',enFirst:'Both, English first',sound:'Sound effects',voice:'Voice',tapHelp:'Tap help (tap to snap)',limit:'Play-time reminder',off:'Off',min:' min',close:'Close',testVoice:'Test voice',reset:'Reset stars',previewRest:'Preview nap screen',restHold:'Parent: hold 2 s to keep playing',note:'For toddlers, keep sessions short and play together with them.',mShadow:'Shadow match',mPuzzle:'Picture puzzle',mGarage:'Color garage',mListen:'Listen and find',again:'Listen again',pcs:' pcs',facts:'Tell a fact (It has long ears)',pzSquare:'Square',pzJigsaw:'Jigsaw',pzLevel:'By level',pzGhost:'Show faint picture',pzNote:'From 6 pieces, tap help is off and pieces are dragged. 12 pieces is best on a tablet.'}
 };
 const ICON={
  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -420,7 +417,12 @@ function holdable(node,ms,fn,onTap){
   const step=()=>{p=Math.min(1,(performance.now()-t0)/ms);node.style.setProperty('--p',p);if(p>=1){t0=null;node.style.setProperty('--p',0);fn()}else raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)});
  ['pointerup','pointerleave','pointercancel'].forEach(ev=>node.addEventListener(ev,stop));
 }
-function tip(node,text){node.textContent=text;node.classList.add('show');clearTimeout(node._t);node._t=setTimeout(()=>node.classList.remove('show'),1800)}
+// 톱니·집 버튼: 짧게 눌러도, 길게 눌러도 손을 떼면 한 번 작동 (오래 누르면 click이 안 오는 기기가 있어 pointerup에서도 확인)
+function tappable(node,fn){
+ let wait=0,last=-1e9; const go=()=>{clearTimeout(wait);if(performance.now()-last<400)return;last=performance.now();fn()};
+ node.addEventListener('click',go);
+ node.addEventListener('pointerup',e=>{const r=node.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)wait=setTimeout(go,120)});
+}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('pointerdown',()=>ac(),{once:true});
 // 아이폰·아이패드: 손을 뗄 때만 소리를 켤 수 있고, 앱을 나갔다 오면 소리가 멈춰 있음 → 손을 뗄 때마다 확인
@@ -491,7 +493,7 @@ function layoutHome(){
  const cards=modesEl.getBoundingClientRect().bottom; // 놀이 카드를 가리지 않게 카드 아래로
  road.querySelectorAll('.flying').forEach(rc=>{rc.style.top=(cards-cw*.04)+'px'});
 }
-holdable($('#gear'),2000,openSettings,()=>tip($('#gearTip'),T().holdGear));
+tappable($('#gear'),openSettings);
 
 /* =====================================================
    Game core
@@ -502,7 +504,7 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
 function renderStars(bump){$('#stars').innerHTML=`${ic('star')}<span>${starData.n}</span>`;if(bump){const s=$('#stars');s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump')}}
 function startMode(m){mode=m;show('game');renderStars();startRound()}
 function goHome(){clearTimers();busy=false;mode=null;stage.innerHTML='';$('#cele').classList.remove('show');show('home');renderRoad();hush()}
-holdable($('#homeBtn'),900,goHome,()=>tip($('#homeTip'),T().holdHome));
+tappable($('#homeBtn'),goHome);
 
 function startRound(){
  clearTimers();clearHint();stage.innerHTML='';pieces=[];targets=[];busy=false;outro=null;
@@ -832,16 +834,16 @@ function renderSettings(){
  const t=T(), L=S.ui;
  const seg=(k,opts,cls='')=>`<div class="seg ${cls}">${opts.map(([v,l,sub])=>`<button class="${S[k]===v?'on':''}" data-k="${k}" data-v='${JSON.stringify(v)}'>${l}${sub?`<small>${sub}</small>`:''}</button>`).join('')}</div>`;
  const sw=(k,label)=>`<div class="row"><span>${label}</span><button class="sw ${S[k]?'on':''}" data-sw="${k}" aria-pressed="${!!S[k]}" aria-label="${label}"></button></div>`;
- // '놀이에 나올 것': 종류 탭(N/전체 · 꺼짐) + 고른 탭의 '이 종류 보이기' 스위치와 항목 칩. 종류가 늘면 탭이 가로로 스크롤
- if(!BBP.category(setTab)) setTab=BBP.categories()[0].id;
- const itemsOf=id=>BBP.items().filter(i=>i.category===id);
- const tabs=BBP.categories().map(c=>{const its=itemsOf(c.id),n=its.filter(i=>itemOn(i.id)).length,on=catOn(c.id);
-  return `<button class="ktab ${c.id===setTab?'sel':''} ${on?'':'off'}" data-tab="${c.id}" aria-pressed="${c.id===setTab}"><b>${nm(c.name,L)}</b><small>${on?`${n}/${its.length}`:t.offTag}</small></button>`}).join('');
- const cur=BBP.category(setTab), con=catOn(cur.id), cs=BBP.categories(), allOn=cs.every(c=>catOn(c.id)), onlyCur=con&&cs.every(c=>c.id===cur.id||!catOn(c.id));
+ // '놀이에 나올 것': 종류를 누르면 바로 그 종류만 나옴('모두'는 전부). '함께 나오게'로 다른 종류를 더함. 아래는 켜진 종류의 항목 칩
+ const itemsOf=id=>BBP.items().filter(i=>i.category===id), cs=BBP.categories(), onCats=cs.filter(c=>catOn(c.id)), allOn=onCats.length===cs.length;
+ if(!allOn&&!onCats.some(c=>c.id===setTab)) setTab=(onCats[0]||cs[0]).id; // 주로 고른 종류
+ const cnt=its=>`${its.filter(i=>itemOn(i.id)).length}/${its.length}`;
+ const tab=(attr,name,small,sel,off)=>`<button class="ktab ${sel?'sel':''} ${off?'off':''}" ${attr} aria-pressed="${sel}"><b>${name}</b><small>${small}</small></button>`;
+ const tabs=tab('data-all="1"',t.allTab,cnt(BBP.items()),allOn,false)+cs.map(c=>tab(`data-only="${c.id}"`,nm(c.name,L),catOn(c.id)?cnt(itemsOf(c.id)):t.offTag,!allOn&&catOn(c.id),!catOn(c.id))).join('');
+ const chip=(on,attr,inner)=>`<button class="chip ${on?'on':''}" ${attr} aria-pressed="${on}">${inner}</button>`;
  const cats=`<div class="card"><h3>${t.show}</h3><div class="ktabs">${tabs}</div>
-  <div class="row"><span>${t.kindOn}</span><button class="sw ${con?'on':''}" data-cat="${cur.id}" aria-pressed="${con}" aria-label="${t.kindOn}: ${nm(cur.name,L)}"></button></div>
-  <div class="actions kinds"><button class="${onlyCur?'primary':''}" data-only="${cur.id}" aria-pressed="${onlyCur}">${t.only(nm(cur.name,L))}</button><button class="${allOn?'primary':''}" data-all="1" aria-pressed="${allOn}">${t.allKinds}</button></div>
-  <div class="chips ${con?'':'dimc'}">${itemsOf(cur.id).map(i=>`<button class="chip ${itemOn(i.id)?'on':''}" data-item="${i.id}">${BBP.itemSVG(i)}${nm(i.name,L)}</button>`).join('')}</div></div>`;
+  ${allOn?'':`<div class="klabel">${t.together}</div><div class="chips">${cs.filter(c=>c.id!==setTab).map(c=>`<button class="add ${catOn(c.id)?'on':''}" data-cat="${c.id}" aria-pressed="${catOn(c.id)}">${catOn(c.id)?'✓':'+'} ${nm(c.name,L)}</button>`).join('')}</div>`}
+  ${onCats.map(c=>`<div class="klabel">${nm(c.name,L)}</div><div class="chips">${itemsOf(c.id).map(i=>chip(itemOn(i.id),`data-item="${i.id}"`,BBP.itemSVG(i)+nm(i.name,L))).join('')}</div>`).join('')}</div>`;
  panel.innerHTML=`<h2>${ic('gear')}${t.settings}</h2>
   <div class="card"><h3>${t.level}</h3>${seg('level',[['baby',t.baby,t.babySub],['easy',t.easy,t.easySub],['normal',t.normal,t.normalSub]])}</div>
   <div class="card"><h3>${t.mPuzzle}</h3>${seg('pzShape',[['square',t.pzSquare],['jigsaw',t.pzJigsaw]],'two')}
@@ -858,15 +860,15 @@ function renderSettings(){
 }
 // 켜진 항목이 0개가 되면 안 됨
 const wouldEmpty=()=>!BBP.items().some(it=>catOn(it.category)&&itemOn(it.id));
+// 항목이 다 꺼져 있던 종류를 고르면 모두 켬
+function fillKind(k){ const its=BBP.items().filter(i=>i.category===k); if(!its.some(i=>itemOn(i.id))) its.forEach(i=>S.items[i.id]=true); }
 panel.addEventListener('click',e=>{
  const b=e.target.closest('button'); if(!b) return; ac();
  if(b.dataset.k){ S[b.dataset.k]=JSON.parse(b.dataset.v); sfx.pick(); }
  else if(b.dataset.sw){ S[b.dataset.sw]=!S[b.dataset.sw]; sfx.pick(); }
- else if(b.dataset.tab){ setTab=b.dataset.tab; sfx.pick(); renderSettings(); return; }
- else if(b.dataset.cat){ const k=b.dataset.cat; S.cats[k]=!catOn(k); if(wouldEmpty()){S.cats[k]=true;sfx.boing();return} sfx.pick(); }
- else if(b.dataset.only){ const k=b.dataset.only; BBP.categories().forEach(c=>S.cats[c.id]=c.id===k);
-  if(wouldEmpty()) BBP.items().forEach(i=>{if(i.category===k)S.items[i.id]=true}); sfx.pop(); } // 항목이 다 꺼져 있던 종류면 모두 켬
+ else if(b.dataset.only){ const k=b.dataset.only; setTab=k; BBP.categories().forEach(c=>S.cats[c.id]=c.id===k); fillKind(k); sfx.pop(); }
  else if(b.dataset.all){ BBP.categories().forEach(c=>S.cats[c.id]=true); sfx.pop(); }
+ else if(b.dataset.cat){ const k=b.dataset.cat; S.cats[k]=!catOn(k); if(S.cats[k]) fillKind(k); if(wouldEmpty()){S.cats[k]=true;sfx.boing();return} sfx.pick(); }
  else if(b.dataset.item){ const k=b.dataset.item; S.items[k]=!itemOn(k); if(wouldEmpty()){S.items[k]=true;sfx.boing();return} sfx.pick(); }
  else if(b.dataset.act==='voice'){ speak('안녕! 빵빵!','Hi! Beep beep!',0); return; }
  else if(b.dataset.act==='reset'){ starData.n=0; store.set('bbp-stars',JSON.stringify(starData)); renderStars(); sfx.pop(); return; }

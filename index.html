@@ -819,13 +819,18 @@ function roundListen(){
  const L=LEVELS[S.level]; let pool=activeItems(); if(pool.length<2) pool=BBP.items();
  const n=Math.min(L.listen,pool.length), W=stage.clientWidth, H=stage.clientHeight, narrow=isNarrow(W,H);
  const cols=narrow?Math.min(n,2):n, rows=Math.ceil(n/cols);
- const A={x:0,y:H*.2,w:W,h:H*.76};
+ const tall=W<H, A=tall?{x:0,y:H*.32,w:W,h:H*.66}:{x:0,y:H*.31,w:W,h:H*.67};
  const cw=Math.min(W/(cols+(narrow?.15:.6))*.92,(A.h/rows)*.78/.62,340), ch=cw*.62;
  const rb=Math.max(64,Math.min(W,H)*.12);
- const rep=el('button','ask',stage,ic('speaker')); box(rep,W/2,H*.1,rb,rb);
+ // 묻는 말과 대답이 글자로 나오는 곳(strip): 세로 화면은 스피커 단추 아래, 가로 화면은 단추 오른쪽
+ const sw=tall?W*.94:Math.min(W-225,900)-rb-8, mid=(W-40)/2; // 가로: 집 단추와 별 사이
+ const rep=el('button','ask',stage,ic('speaker')), strip=el('div','strip');
+ if(tall){ box(rep,W/2,H*.015+rb/2,rb,rb); const y0=H*.025+rb, y1=H*.32; box(strip,W/2,(y0+y1)/2,sw,y1-y0); }
+ else { box(rep,mid-sw/2-4,H*.155,rb,rb); box(strip,mid+rb/2+4,H*.155,sw,H*.29); }
  rep.setAttribute('aria-label',T().again+' / '+UI.en.again);
  let cards=[], answer=null, wrong=0, asked=0;
- const ask=delay=>{ speak(`${nm(answer.name,'ko')} 어디 있지?`,`Where's the ${noun(answer,'en')}?`,delay);
+ const ask=delay=>{ showStory(strip,{ko:[`${nm(answer.name,'ko')} 어디 있지?`,''],en:[`Where's the ${noun(answer,'en')}?`,'']});
+  speak(`${nm(answer.name,'ko')} 어디 있지?`,`Where's the ${noun(answer,'en')}?`,delay);
   rep.classList.remove('pulse'); void rep.offsetWidth; rep.classList.add('pulse'); };
  rep.addEventListener('pointerdown',e=>{e.preventDefault();ac();poke();if(!busy&&answer)ask(0)});
  const showAnswer=()=>{ const c=cards.find(x=>x._it===answer); if(!c) return; ask(0);
@@ -848,9 +853,10 @@ function roundListen(){
  function right(c,it,x,y){
   busy=true; sfx.pop(); ring(x,y); itemSound(it);
   const f=fact(it); speak(`맞아! ${nm(it.name,'ko')}!${f[0]}`,`Yes! ${nm(it.name,'en')}!${f[1]}`,250);
+  showStory(strip,{ko:[`맞아! ${nm(it.name,'ko')}!`,f[0].trim()],en:[`Yes! ${nm(it.name,'en')}!`,f[1].trim()]});
   cards.forEach(o=>{ if(o!==c) o.classList.add('gone') }); c.classList.add('right'); move(c,motionOf(it));
-  if(asked>=L.asks){ outro=null; whenQuiet(finish,1600); }
-  else whenQuiet(()=>{ busy=false; next(); },2400);
+  if(asked>=L.asks){ outro=null; whenQuiet(finish,S.voice?1600:3000); }
+  else whenQuiet(()=>{ busy=false; next(); },S.voice?2400:3500);
  }
  next();
 }

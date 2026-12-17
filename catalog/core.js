@@ -114,7 +114,12 @@
     opts = Object.assign({ color: item.defaultColor }, opts || {});
     return item.art(opts);
   };
-  // 풍경 안의 항목. sink(수상비행기): 그만큼 내려 물에 닿게 하고, 그림자(첫 ellipse)는 제자리에 둠
+  // 정면 그림(200×170, 바닥 160)을 옆모습과 같은 400×200 칸에 맞춰 놓음. 없으면 null
+  BBP.frontG = function (item, color) {
+    const f = item.front && item.front[color];
+    return f ? '<g transform="translate(43,-68.4) scale(1.571)">' + f + '</g>' : null;
+  };
+  // 풍경 안의 항목. sink: 그만큼 내려(빼기면 올려) 물에 맞추고, 그림자(첫 ellipse)는 제자리에 둠
   BBP.placedG = function (item, opts) {
     const g = BBP.itemG(item, opts), d = item.sink;
     return d ? '<g transform="translate(0,' + d + ')">' + g.replace('<ellipse ', '<ellipse transform="translate(0,' + -d + ')" ') + '</g>' : g;
@@ -137,6 +142,6 @@
   };
   BBP.parkedG = function (homeId, item, opts) {
     const h = homes[homeId], k = h.park.w / 400;
-    return BBP.uniq('<g transform="translate(' + h.park.x + ',' + h.park.y + ') scale(' + k + ')">' + BBP.itemG(item, opts) + '</g>');
+    return BBP.uniq('<g transform="translate(' + h.park.x + ',' + h.park.y + ') scale(' + k + ')">' + ((opts && opts.front && BBP.frontG(item, opts.color)) || BBP.itemG(item, opts)) + '</g>');
   };
 })();

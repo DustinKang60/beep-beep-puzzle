@@ -134,7 +134,11 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .pet.out{opacity:1}
 /* 까꿍: 차가 차고에서 앞으로 똑바로 나왔다가 들어감 */
 .house .parked{transform-box:fill-box;transform-origin:50% 100%;transition:transform .7s ease-in-out}
-.house.peek .parked{transform:translateY(22px) scale(1.25)}
+.house.peek .parked{transform:translateY(22px) scale(1.3)}
+.house.peek .lamp{animation:lamp .5s ease-in-out .5s 3}
+@keyframes lamp{50%{opacity:.15}}
+.turn{animation:turn .3s ease-out}
+@keyframes turn{from{transform:scaleX(.25)}}
 /* 몇 번째로 들어간 차인지: 차고 지붕의 숫자 */
 .num{transform-box:fill-box;transform-origin:center;animation:numpop .6s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes numpop{from{transform:scale(0)}}
@@ -236,7 +240,10 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .actions button svg.ic{width:20px;height:20px;color:var(--icon)}
 .actions .primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .actions .primary svg.ic{color:#fff}
-@media (max-width:560px){.chips{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.chips{grid-template-columns:repeat(3,1fr)}.chips.many{grid-template-columns:repeat(4,1fr);gap:6px}.chips.many .chip{font-size:13px;padding-left:3px;padding-right:3px}}
+@media (max-width:560px){.ktabs{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.ktab b{white-space:normal;line-height:1.15}}
+.fold{border:0;font-family:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;margin-top:8px;padding:0 14px;border-radius:14px;background:var(--bg,#EEF2F5);font-size:16px;color:var(--ink)}
+.fold small{font-family:var(--en);font-size:14px;color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -282,6 +289,7 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 <script src="catalog/animals.js"></script>
 <script src="catalog/sky.js"></script>
 <script src="catalog/sea.js"></script>
+<script src="catalog/ocean.js"></script>
 <script src="catalog/facts.js"></script>
 
 <script>
@@ -338,6 +346,9 @@ const catOn=id=>S.cats[id]!==false;
 const itemOn=id=>S.items[id]!==false;
 const activeItems=()=>{const a=BBP.items().filter(it=>catOn(it.category)&&itemOn(it.id));return a.length?a:BBP.items()};
 const catOf=it=>BBP.category(it.category)||{};
+const motionOf=it=>it.motion||catOf(it).motion; // 나비·꿀벌처럼 종류와 다르게 움직이는 항목은 따로 정함
+// 종류를 골라 둔 상태에서 새 종류가 생기면 꺼 둔 채로 시작 (고르지 않은 것이 갑자기 나오지 않게)
+if(Object.values(S.cats).includes(false)) BBP.categories().forEach(c=>{if(!(c.id in S.cats)) S.cats[c.id]=false});
 // 퍼즐 배경: 항목에 따로 정한 것(소=농장, 사자=초원 …)이 있으면 그것, 없으면 종류의 배경
 const sceneOf=it=>{const id=it.scene||catOf(it).scene;return BBP.scene(id)?id:'road'};
 
@@ -500,11 +511,11 @@ function renderModes(){
 renderModes();
 const road=$('#road');
 function renderRoad(){
- // 켜 둔 종류에서 골고루 3개. 배(float)는 길에 어울리지 않아 뺌, 하늘(fly)은 길 위 하늘로 지나감
+ // 켜 둔 종류에서 골고루 3개. 배(float), 바닷속(swim, 꽃게), 그루터기에 앉은 부엉이(perch)는 길에 어울리지 않아 뺌, 하늘(fly)은 길 위 하늘로 지나감
  road.innerHTML='';
- const pool=pickSpread(activeItems().filter(it=>catOf(it).motion!=='float'),3);
+ const pool=pickSpread(activeItems().filter(it=>!['sea','ocean'].includes(it.category)&&motionOf(it)!=='perch'),3);
  pool.forEach((it,i)=>{
-  const mo=catOf(it).motion, rc=el('div','roadcar'+(mo==='fly'?' flying':''),road,`<div class="hop">${BBP.itemSVG(it)}</div>`);
+  const mo=motionOf(it), rc=el('div','roadcar'+(mo==='fly'?' flying':''),road,`<div class="hop">${BBP.itemSVG(it)}</div>`);
   move(rc,mo);
   rc.style.animationDelay=(-i*6)+'s';
   rc.addEventListener('pointerdown',e=>{e.preventDefault();ac();const h=rc.firstChild;h.classList.remove('up');void h.offsetWidth;h.classList.add('up');itemSound(it);sayName(it)});
@@ -603,9 +614,11 @@ function celebrate(){
 function ring(x,y){const r=el('div','ring');r.style.left=x+'px';r.style.top=y+'px';setTimeout(()=>r.remove(),650)}
 // 출발: 종류의 motion에 따라 바퀴 굴리기 / 통통 뛰기
 function driveOff(list,W){
- list.forEach(p=>{p.el.classList.remove('anim');move(p.el,catOf(p.item).motion);p.el.classList.add('driveoff');p.x=W+p.w;setPos(p)});
+ list.forEach(p=>{p.el.classList.remove('anim');move(p.el,motionOf(p.item));p.el.classList.add('driveoff');p.x=W+p.w;setPos(p)});
 }
 // 움직임: wheels=바퀴 굴리기, walk=다리 움직여 걷기(<g class="leg">) 또는 몸만 깡충(<g class="jump">, 토끼·개구리),
+//   swim=둥실 헤엄(<g class="swim|tail">), slide=좌우로 미끄러짐(달팽이·꽃게), perch=고개 갸웃(<g class="head">, 부엉이),
+//   회전 중심은 그림의 data-cx/data-cy. wing=날갯짓(fast=빠르게), flame=로켓 불꽃
 //   afloat=물 위에 뜬 하늘 탈것(수상비행기): 물결에 흔들림 + 회전날개, fly=둥실 + 회전날개(<g class="float|rotor|rotor-tail|prop">), float=물결에 흔들림(<g class="hull|sail">), 그 밖=통통 뛰기
 function move(node,motion){
  if(motion==='wheels') node.classList.add('spin');
@@ -613,6 +626,8 @@ function move(node,motion){
  else if(motion==='fly'&&node.querySelector('.float')) walkers.set(node,'fly');
  else if(motion==='float'&&node.querySelector('.hull')) walkers.set(node,'float');
  else if(motion==='afloat') walkers.set(node,'afloat');
+ else if(['swim','slide'].includes(motion)&&node.querySelector('.'+motion)) walkers.set(node,motion);
+ else if(motion==='perch'&&node.querySelector('.head')) walkers.set(node,'perch');
  else node.classList.add('hopping');
 }
 // 다리: 그림에서 먼저 그려진 다리 = 먼 쪽. 앞다리(가까운)·뒷다리(먼)는 +a, 나머지는 -a. a ≈ sin(t)×12°
@@ -628,16 +643,26 @@ function legRig(node){
   return {l,base,hx:l.dataset.hipX,hy:l.dataset.hipY,sign:(isNear===isFront)?1:-1}});
 }
 const setT=(n,sel,v)=>n.querySelectorAll(sel).forEach(g=>g.setAttribute('transform',v));
+// 그림에 적힌 회전 중심(data-cx, data-cy). 없으면(예전 그림) 넘겨준 값
+const pivT=(n,sel,dx,dy,f)=>n.querySelectorAll(sel).forEach(g=>{const x=g.dataset.cx||dx,y=g.dataset.cy||dy;g.setAttribute('transform',`translate(${x} ${y}) ${f(g)} translate(${-x} ${-y})`)});
 (function walkLoop(t){
  walkers.forEach((m,n)=>{ if(!n.isConnected){walkers.delete(n);return} if(mode&&n.classList.contains('roadcar')) return;
+  const th=t/35, k=(.1+.9*Math.abs(Math.cos(th))).toFixed(3), sin=(p,a)=>(Math.sin(t/p)*a).toFixed(2);
   if(m==='walk'){ const a=Math.sin(t/110)*12; setT(n,'.jump',`translate(0 ${(-16*Math.abs(Math.sin(t/190))).toFixed(2)})`); legRig(n).forEach(g=>g.l.setAttribute('transform',`rotate(${(g.base+g.sign*a).toFixed(2)} ${g.hx} ${g.hy})`)); }
-  else if(m==='fly'||m==='afloat'){ const y=Math.sin(t/420)*3, th=t/35, k=(.1+.9*Math.abs(Math.cos(th))).toFixed(3);
-   setT(n,'.float',m==='fly'?`translate(0 ${y.toFixed(2)})`:`rotate(${(Math.sin(t/520)*1.5).toFixed(2)} 205 156)`);
-   setT(n,'.rotor',`translate(256 58) scale(${k} 1) translate(-256 -58)`);
+  else if(m==='fly'||m==='afloat'){
+   setT(n,'.float',m==='fly'?`translate(0 ${sin(420,3)})`:`rotate(${sin(520,1.5)} 205 156)`);
+   pivT(n,'.rotor',256,58,()=>`scale(${k} 1)`);
    setT(n,'.rotor-tail',`rotate(${(th*57.3%360).toFixed(1)} 64 84)`);
-   setT(n,'.prop',`translate(338 97) scale(1 ${k}) translate(-338 -97)`); }
+   pivT(n,'.prop',338,97,()=>`scale(1 ${k})`);
+   pivT(n,'.flame',0,0,()=>`scale(${(1+Math.sin(t/60)*.14+Math.sin(t/37)*.08).toFixed(3)})`);
+   pivT(n,'.wing',0,0,g=>{const f=Math.abs(Math.cos(t/(g.classList.contains('fast')?45:170)));return `scale(${(.72+.28*f).toFixed(3)} ${(.4+.6*f).toFixed(3)})`}); }
   else if(m==='float'){ const a=Math.sin(t/520)*2;
-   setT(n,'.hull',`rotate(${a.toFixed(2)} 205 170)`); setT(n,'.sail',`rotate(${(a*1.5).toFixed(2)} 200 140)`); }
+   setT(n,'.hull',`rotate(${a.toFixed(2)} 205 170)`); setT(n,'.sail',`rotate(${(a*1.5).toFixed(2)} 200 140)`);
+   pivT(n,'.prop',0,0,()=>`scale(1 ${k})`); }
+  else if(m==='swim'){ setT(n,'.swim',`translate(${sin(700,4)} ${sin(480,5)})`+(n.querySelector('.tail')?'':` translate(200 60) scale(1 ${(1+Math.sin(t/300)*.05).toFixed(3)}) translate(-200 -60)`));
+   pivT(n,'.tail',0,0,()=>`rotate(${sin(330,9)})`); }
+  else if(m==='slide'){ setT(n,'.slide',`translate(${sin(650,9)} 0)`); }
+  else if(m==='perch') pivT(n,'.head',0,0,()=>`rotate(${sin(500,8)})`);
  });
  requestAnimationFrame(walkLoop);
 })(0);
@@ -744,7 +769,7 @@ function roundPuzzle(){
   if(k<1){p.k=k;p.el.style.transform=`scale(${k})`;}
  }
  // 다 맞추면 조각을 걷어 내고 아래의 온전한 그림이 움직임 (조각이 덮고 있으면 움직임이 안 보임)
- outro=()=>{full.classList.add('show');later(()=>pieces.forEach(p=>p.el.classList.add('fade')),250);move(full,sceneId==='sea'&&catOf(it).motion==='fly'?'afloat':catOf(it).motion);itemSound(it);showStory(tray,sayIt(it,350))};
+ outro=()=>{full.classList.add('show');later(()=>pieces.forEach(p=>p.el.classList.add('fade')),250);move(full,sceneId==='sea'&&motionOf(it)==='fly'?'afloat':motionOf(it));itemSound(it);showStory(tray,sayIt(it,350))};
  outro.wait=S.facts?(S.voice?4000:5500):(S.voice?2200:3000); // 글자를 읽을 시간 (말이 더 길면 말이 끝날 때까지)
 }
 
@@ -785,7 +810,7 @@ function roundListen(){
  function right(c,it,x,y){
   busy=true; sfx.pop(); ring(x,y); itemSound(it);
   const f=fact(it); speak(`맞아! ${nm(it.name,'ko')}!${f[0]}`,`Yes! ${nm(it.name,'en')}!${f[1]}`,250);
-  cards.forEach(o=>{ if(o!==c) o.classList.add('gone') }); c.classList.add('right'); move(c,catOf(it).motion);
+  cards.forEach(o=>{ if(o!==c) o.classList.add('gone') }); c.classList.add('right'); move(c,motionOf(it));
   if(asked>=L.asks){ outro=null; whenQuiet(finish,1600); }
   else whenQuiet(()=>{ busy=false; next(); },2400);
  }
@@ -839,14 +864,17 @@ function roundGarage(){
    placeMs:1950,
    place:p=>{ const k=hm.park.w*sx/cw, st=p.el.style, door=T0.house.querySelector('.garage-door');
     const go=(x,y,sc,ms,ease)=>{st.transition=`left ${ms}ms ${ease},top ${ms}ms ${ease},transform ${ms}ms ${ease}`;p.x=x;p.y=y;setPos(p);st.transform=`scale(${sc})`};
-    if(catOf(it).motion==='wheels')p.el.classList.add('spin');
+    if(motionOf(it)==='wheels')p.el.classList.add('spin');
     door.classList.add('open'); sfx.door();
     // 문 바로 앞에 선 다음, 옆으로 가지 않고 안쪽으로 똑바로 (멀어지며 작아짐)
     go(T0.fx,T0.fy,k*1.3,400,'ease-out');
-    later(()=>{sfx.vroom();go(T0.px,T0.py,k,1150,'ease-in-out')},700); },
+    // 문 앞에서 앞모습으로 돌아서서 똑바로 뒤로 들어감 (앞모습 그림이 없는 차는 옆모습 그대로)
+    const f=BBP.frontG(it,c.k);
+    if(f) later(()=>{ p.el.innerHTML=BBP.uniq(`<svg class="turn" viewBox="0 0 400 200" style="overflow:visible" xmlns="http://www.w3.org/2000/svg">${f}</svg>`); },380);
+    later(()=>{sfx.vroom();go(T0.px,T0.py,k,1050,'ease-in-out')},800); },
    onPlace:p=>{
     p.el.style.display='none'; T0.item=it;
-    T0.house.querySelector('.parked').innerHTML=BBP.parkedG(homeId,it,{color:c.k});
+    T0.house.querySelector('.parked').innerHTML=BBP.parkedG(homeId,it,{color:c.k,front:true});
     T0.house.classList.add('lit');
     later(()=>{T0.house.querySelector('.garage-door').classList.remove('open');sfx.doorShut()},350);
     const n=nm(it.name,'ko'), e=`The ${c.en.toLowerCase()} ${noun(it,'en')}`; T0.car={ko:`${c.adj} ${n}`,en:e};
@@ -909,7 +937,7 @@ setInterval(()=>{ if(!mode||isOpen('#rest')||isOpen('#settings')||!S.limit) retu
    ===================================================== */
 const panel=$('#panel');
 function openSettings(){renderSettings();$('#settings').classList.add('on')}
-let setTab=null;
+let setTab=null, folded={}; // 종류별 항목 목록 펼침. 모두 나올 때는 길어서 접어 두고, 종류를 고르면 펼침
 function renderSettings(){
  const t=T(), L=S.ui;
  const seg=(k,opts,cls='')=>`<div class="seg ${cls}">${opts.map(([v,l,sub])=>`<button class="${S[k]===v?'on':''}" data-k="${k}" data-v='${JSON.stringify(v)}'>${l}${sub?`<small>${sub}</small>`:''}</button>`).join('')}</div>`;
@@ -923,7 +951,7 @@ function renderSettings(){
  const chip=(on,attr,inner)=>`<button class="chip ${on?'on':''}" ${attr} aria-pressed="${on}">${inner}</button>`;
  const cats=`<div class="card"><h3>${t.show}</h3><div class="ktabs">${tabs}</div>
   ${allOn?'':`<div class="klabel">${t.together}</div><div class="chips">${cs.filter(c=>c.id!==setTab).map(c=>`<button class="add ${catOn(c.id)?'on':''}" data-cat="${c.id}" aria-pressed="${catOn(c.id)}">${catOn(c.id)?'✓':'+'} ${nm(c.name,L)}</button>`).join('')}</div>`}
-  ${onCats.map(c=>`<div class="klabel">${nm(c.name,L)}</div><div class="chips">${itemsOf(c.id).map(i=>chip(itemOn(i.id),`data-item="${i.id}"`,BBP.itemSVG(i)+nm(i.name,L))).join('')}</div>`).join('')}</div>`;
+  ${onCats.map(c=>{const open=folded[c.id]??!allOn, its=itemsOf(c.id); return `<button class="fold" data-fold="${c.id}" aria-expanded="${open}"><span>${nm(c.name,L)}</span><small>${cnt(its)} ${open?'▲':'▼'}</small></button>`+(open?`<div class="chips ${its.length>9?'many':''}">${its.map(i=>chip(itemOn(i.id),`data-item="${i.id}"`,BBP.itemSVG(i)+nm(i.name,L))).join('')}</div>`:'')}).join('')}</div>`;
  panel.innerHTML=`<h2>${ic('gear')}${t.settings}</h2>
   <div class="card"><h3>${t.level}</h3>${seg('level',[['baby',t.baby,t.babySub],['easy',t.easy,t.easySub],['normal',t.normal,t.normalSub]])}</div>
   <div class="card"><h3>${t.mPuzzle}</h3>${seg('pzShape',[['square',t.pzSquare],['jigsaw',t.pzJigsaw]],'two')}
@@ -944,10 +972,11 @@ const wouldEmpty=()=>!BBP.items().some(it=>catOn(it.category)&&itemOn(it.id));
 function fillKind(k){ const its=BBP.items().filter(i=>i.category===k); if(!its.some(i=>itemOn(i.id))) its.forEach(i=>S.items[i.id]=true); }
 panel.addEventListener('click',e=>{
  const b=e.target.closest('button'); if(!b) return; ac();
+ if(b.dataset.fold){ const x=b.dataset.fold; folded[x]=b.getAttribute('aria-expanded')!=='true'; sfx.pick(); renderSettings(); return; }
  if(b.dataset.k){ S[b.dataset.k]=JSON.parse(b.dataset.v); sfx.pick(); }
  else if(b.dataset.sw){ S[b.dataset.sw]=!S[b.dataset.sw]; sfx.pick(); }
- else if(b.dataset.only){ const k=b.dataset.only; setTab=k; BBP.categories().forEach(c=>S.cats[c.id]=c.id===k); fillKind(k); sfx.pop(); }
- else if(b.dataset.all){ BBP.categories().forEach(c=>S.cats[c.id]=true); sfx.pop(); }
+ else if(b.dataset.only){ const k=b.dataset.only; setTab=k; folded={}; BBP.categories().forEach(c=>S.cats[c.id]=c.id===k); fillKind(k); sfx.pop(); }
+ else if(b.dataset.all){ folded={}; BBP.categories().forEach(c=>S.cats[c.id]=true); sfx.pop(); }
  else if(b.dataset.cat){ const k=b.dataset.cat; S.cats[k]=!catOn(k); if(S.cats[k]) fillKind(k); if(wouldEmpty()){S.cats[k]=true;sfx.boing();return} sfx.pick(); }
  else if(b.dataset.item){ const k=b.dataset.item; S.items[k]=!itemOn(k); if(wouldEmpty()){S.items[k]=true;sfx.boing();return} sfx.pick(); }
  else if(b.dataset.act==='voice'){ speak('안녕! 빵빵!','Hi! Beep beep!',0); return; }

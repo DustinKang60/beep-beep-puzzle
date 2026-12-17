@@ -38,6 +38,7 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .hood svg{width:100%;height:100%;display:block}
 .veil{position:absolute;inset:0;background:rgba(246,245,242,.2)}
 .title{position:absolute;top:max(5%,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none}
+.brand{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + clamp(6px,1.6vmin,16px));text-align:center;font-family:var(--ko);font-size:clamp(13px,2.2vmin,18px);letter-spacing:1px;color:#fff;opacity:.85;pointer-events:none}
 .title h1{margin:0;font-family:var(--ko);font-weight:400;font-size:clamp(36px,8vmin,84px);color:var(--ink);letter-spacing:1px;line-height:1.1}
 .title .en{font-family:var(--en);font-weight:700;font-size:clamp(17px,3.6vmin,34px);color:var(--ink2);margin-top:.5vmin}
 .modes{position:absolute;left:0;right:0;top:27%;display:flex;justify-content:center;gap:clamp(14px,3.5vmin,36px);flex-wrap:wrap;padding:0 4vmin}
@@ -227,6 +228,7 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
     <div class="veil"></div>
     <div class="title"><h1>빵빵 퍼즐</h1><div class="en">Beep Beep Puzzle</div></div>
     <div class="modes" id="modes"></div>
+    <div class="brand">작은앱공방</div>
     <div class="road" id="road"></div>
     <button class="hold gear" id="gear" aria-label="보호자 설정 / Parent settings"></button>
   </section>

@@ -126,13 +126,15 @@ svg.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .glow,.fdoor{opacity:0;transition:opacity .6s}
 .lit .glow,.welcome .fdoor{opacity:1}
 .smoke circle{opacity:0}
-.lit .smoke circle{animation:smoke 2.8s ease-out infinite}
-.lit .smoke circle:nth-child(2){animation-delay:.9s}.lit .smoke circle:nth-child(3){animation-delay:1.8s}
-@keyframes smoke{0%{opacity:0;transform:translate(0,0)}20%{opacity:.75}100%{opacity:0;transform:translate(16px,-46px)}}
+.smoke circle{transform-box:fill-box;transform-origin:center}
+.lit .smoke circle{animation:smoke 3.6s ease-out infinite}
+.lit .smoke circle:nth-child(2){animation-delay:1.2s}.lit .smoke circle:nth-child(3){animation-delay:2.4s}
+@keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:.95}60%{opacity:.8}100%{opacity:0;transform:translate(34px,-62px) scale(1.7)}}
 .pet{opacity:0;transition:transform 1.2s ease-out,opacity .3s}
 .pet.out{opacity:1}
-.peek .parked{animation:peek .7s ease}
-@keyframes peek{25%{transform:translateY(-9px)}50%{transform:translateY(0)}70%{transform:translateY(-5px)}}
+/* 까꿍: 차가 차고에서 앞으로 똑바로 나왔다가 들어감 */
+.house .parked{transform-box:fill-box;transform-origin:50% 100%;transition:transform .7s ease-in-out}
+.house.peek .parked{transform:translateY(22px) scale(1.25)}
 .house.tap{cursor:pointer;touch-action:none}
 .doorhit{position:absolute;border-radius:6px;z-index:2;pointer-events:none}
 .say{position:absolute;transform:translate(-50%,-100%) scale(.6);background:#fff;border-radius:999px;padding:8px 18px;box-shadow:var(--shadow);font-size:20px;font-weight:800;white-space:nowrap;opacity:0;transition:opacity .25s,transform .3s cubic-bezier(.3,1.4,.5,1);z-index:20;pointer-events:none}
@@ -794,7 +796,7 @@ function roundListen(){
 const HOME_FUN={garage:{
  glow:'<rect x="41" y="163" width="48" height="38" fill="#F3D18A"/><path d="M65 163V201M41 182H89" stroke="#fff" stroke-width="3"/><rect x="128" y="195" width="22" height="16" rx="2" fill="#F3D18A"/><rect x="212" y="186" width="146" height="84" fill="#F3D18A" opacity=".3"/>',
  fdoor:'<rect x="121" y="187" width="36" height="83" fill="#3A3F46"/><path d="M121 187L133 193V270H121Z" fill="#4F6475"/>',
- smoke:'<circle cx="57" cy="66" r="7" fill="#BFC8D0"/><circle cx="60" cy="66" r="9" fill="#CBD3DA"/><circle cx="58" cy="66" r="8" fill="#C5CED6"/>',
+ smoke:'<circle cx="57" cy="58" r="15" fill="#A7B2BC"/><circle cx="60" cy="58" r="17" fill="#B3BDC6"/><circle cx="58" cy="58" r="16" fill="#ADB8C1"/>',
  pet:{from:[139,270,.16],to:[163,295,.32]}}}; // 문 앞 → 잔디 (가운데 x, 발끝 y, 크기)
 const petAt=([x,y,k])=>`translate(${x-200*k}px,${y-183*k}px) scale(${k})`;
 function roundGarage(){
@@ -820,7 +822,7 @@ function roundGarage(){
   const hit=el('div','doorhit'); Object.assign(hit.style,{left:(left+hm.hole.x*sx)+'px',top:(top+hm.hole.y*sy)+'px',width:hm.hole.w*sx+'px',height:hm.hole.h*sy+'px'});
   targets.push({el:hit,house:e,x:left+(hm.hole.x+hm.hole.w/2)*sx,y:top+(hm.hole.y+hm.hole.h/2)*sy,tol:Math.max(hm.hole.w*sx,hw*.36),key:c.k,
     px:left+(hm.park.x+hm.park.w/2)*sx,py:top+(hm.park.y+hm.park.w/4)*sy,top,
-    fx:left+(hm.park.x+hm.park.w/2)*sx,fy:top+(hm.h-6-hm.park.w*1.2*.2075)*sy,ax:left+hm.w*.4*sx}); // 집 앞: fx,fy=문 앞, ax=처음 서는 곳
+    fx:left+(hm.park.x+hm.park.w/2)*sx,fy:top+(hm.h-6-hm.park.w*1.2*.2075)*sy}); // 집 앞: fx,fy=문 앞
  });
  const cc=narrow?Math.min(nc,2):nc, cr=Math.ceil(nc/cc);
  const cw=Math.min(hw*.95,W/(cc+(narrow?.3:1))*.9,(botA.h/cr)*.62*2,320), ch=cw/2, cp=gridPts(nc,cc,botA);
@@ -834,9 +836,9 @@ function roundGarage(){
     const go=(x,y,sc,ms,ease)=>{st.transition=`left ${ms}ms ${ease},top ${ms}ms ${ease},transform ${ms}ms ${ease}`;p.x=x;p.y=y;setPos(p);st.transform=`scale(${sc})`};
     if(catOf(it).motion==='wheels')p.el.classList.add('spin');
     door.classList.add('open'); sfx.door();
-    go(T0.ax,T0.fy,k*1.2,450,'ease-out');
-    later(()=>{sfx.vroom();go(T0.fx,T0.fy,k*1.2,650,'ease-in-out')},520);
-    later(()=>go(T0.px,T0.py,k,650,'ease-in-out'),1220); },
+    // 문 바로 앞에 선 다음, 옆으로 가지 않고 안쪽으로 똑바로 (멀어지며 작아짐)
+    go(T0.fx,T0.fy,k*1.3,400,'ease-out');
+    later(()=>{sfx.vroom();go(T0.px,T0.py,k,1150,'ease-in-out')},700); },
    onPlace:p=>{
     p.el.style.display='none'; T0.item=it;
     T0.house.querySelector('.parked').innerHTML=BBP.parkedG(homeId,it,{color:c.k});
@@ -858,9 +860,9 @@ function roundGarage(){
  outro.play=done=>{
   const full=targets.filter(t=>t.item), shut=new Set(full), t00=performance.now(); let last=t00, ended=false;
   const open=t=>{ shut.delete(t); t.house.querySelector('.garage-door').classList.add('open'); t.el.classList.remove('hint'); sfx.door();
-   later(()=>{ if(shut.has(t)) return; t.house.classList.remove('peek'); void t.house.offsetWidth; t.house.classList.add('peek'); itemSound(t.item);
+   later(()=>{ if(shut.has(t)) return; t.house.classList.add('peek'); itemSound(t.item);
     speak(`까꿍! ${t.car.ko}!`,`Peekaboo! ${t.car.en}!`,250); showStory(tray,{ko:['까꿍!',t.car.ko+'!'],en:['Peekaboo!',t.car.en+'!']}); },420); };
-  const close=t=>{ shut.add(t); t.house.querySelector('.garage-door').classList.remove('open'); sfx.doorShut(); };
+  const close=t=>{ shut.add(t); t.house.classList.remove('peek'); later(()=>{ if(!shut.has(t)) return; t.house.querySelector('.garage-door').classList.remove('open'); sfx.doorShut(); },550); }; // 차가 들어간 뒤 문이 닫힘
   // 마중: 강아지나 고양이가 현관에서 나옴
   const host=full[full.length-1].house, pet=sample(['dog','cat'].map(id=>BBP.item(id)).filter(Boolean),1)[0], g=host.querySelector('.pet');
   if(pet&&g){ g.innerHTML=BBP.uniq(`<g>${BBP.itemG(pet)}</g>`); void g.getBoundingClientRect();
